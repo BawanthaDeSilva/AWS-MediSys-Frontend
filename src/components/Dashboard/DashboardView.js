@@ -63,30 +63,6 @@ const DashboardView = ({ stats, alerts, onNavigate, patients }) => {
         </div>
       </header>
 
-      {/* Critical Alerts Banner */}
-      {hasCriticalAlerts && (
-        <div className="alert-banner">
-          <div className="alert-content">
-            <div className="alert-icon">
-              <span className="material-symbols-rounded">emergency</span>
-            </div>
-            <div className="alert-text">
-              <h3 className="alert-title">Critical Alerts Detected</h3>
-              <p className="alert-description">
-                {stats?.critical_alerts_today || criticalAlertsToday} patient(s)
-                require immediate attention
-              </p>
-            </div>
-          </div>
-          <button
-            className="btn btn--danger"
-            onClick={() => onNavigate && onNavigate("alerts")}
-          >
-            Review Alerts
-            <span className="material-symbols-rounded">arrow_forward</span>
-          </button>
-        </div>
-      )}
 
       {/* Main Content Grid */}
       <main className="dashboard-main">
@@ -263,14 +239,14 @@ const DashboardView = ({ stats, alerts, onNavigate, patients }) => {
         }
 
         /* Header Styles */
-        // .dashboard-header {
-        //   display: flex;
-        //   justify-content: space-between;
-        //   align-items: flex-start;
-        //   padding: 32px 0 24px 0;
-        //   border-bottom: 1px solid var(--border-1, #e5e5e5);
-        //   margin-bottom: 24px;
-        // }
+        .dashboard-header {
+          display: flex;
+          justify-content: space-between;
+          align-items: flex-start;
+          padding: 32px 0 24px 0;
+          border-bottom: 1px solid var(--border-1, #e5e5e5);
+          margin-bottom: 24px;
+        }
 
         .header-content {
           flex: 1;
