@@ -168,7 +168,7 @@ const PatientsView = ({ patients }) => {
           </p>
         </div>
 
-        <div className="header-actions">
+        {/* <div className="header-actions">
           {showForm ? (
             <button
               onClick={() => setShowForm(false)}
@@ -183,7 +183,7 @@ const PatientsView = ({ patients }) => {
               Add New Patient
             </button>
           )}
-        </div>
+        </div> */}
       </div>
 
       {/* Filters and Search */}
@@ -295,7 +295,7 @@ const PatientsView = ({ patients }) => {
                     <th>Oxygen Level</th>
                     <th>Last Reading</th>
                     <th>Status</th>
-                    <th>Actions</th>
+                    {/* <th>Actions</th> */}
                   </tr>
                 </thead>
                 <tbody>
@@ -364,7 +364,7 @@ const PatientsView = ({ patients }) => {
                           {patient.connection_status}
                         </span>
                       </td>
-                      <td className="actions-cell">
+                      {/* <td className="actions-cell">
                         <div className="action-buttons">
                           <button
                             onClick={() => handleEditPatient(patient)}
@@ -385,7 +385,7 @@ const PatientsView = ({ patients }) => {
                             </span>
                           </button>
                         </div>
-                      </td>
+                      </td> */}
                     </tr>
                   ))}
                 </tbody>
