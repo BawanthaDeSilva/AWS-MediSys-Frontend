@@ -27,25 +27,27 @@ const PatientsView = ({ patients }) => {
     setShowForm(true);
   };
 
-  const handleDeletePatient = (patient) => {
-    console.log("Setting delete confirm for patient:", patient); // Debug log
-    setDeleteConfirm(patient);
+  const handleDeletePatient = async (patient) => {
+    try {
+      await deletePatient(patient.patient_id);
+      refreshData();
+    } catch (err) {
+      setError(`Error deleting patient: ${err.message}`);
+    }
   };
+  const [error, setError] = useState(null);
 
-const confirmDelete = async () => {
-  if (!deleteConfirm) return;
-
-  try {
-    await deletePatient(deleteConfirm.patient_id);
-    setDeleteConfirm(null);
-    refreshData();
-  } catch (error) {
-    console.error("Delete error:", error);
-    alert(`Error deleting patient: ${error.message}`);
-    // keep modal open
-  }
-};
-
+  const confirmDelete = async () => {
+    if (!deleteConfirm) return;
+    try {
+      await deletePatient(deleteConfirm.patient_id);
+      setDeleteConfirm(null);
+      refreshData();
+    } catch (err) {
+      setError(`Error deleting patient: ${err.message}`);
+    }
+  };
+  
 
   const handleSavePatient = async (patientData) => {
     try {
@@ -102,42 +104,39 @@ const confirmDelete = async () => {
       return 0;
     });
 
+  const getVitalStatus = (value, type) => {
+    const num = Number(value);
+    if (isNaN(num)) return "unknown";
 
-const getVitalStatus = (value, type) => {
-  const num = Number(value);
-  if (isNaN(num)) return "unknown";
+    if (type === "heart_rate") {
+      if (num < 50 || num > 120) return "critical";
+      if (num < 60 || num > 100) return "warning";
+      return "normal";
+    }
 
-  if (type === "heart_rate") {
-    if (num < 50 || num > 120) return "critical";
-    if (num < 60 || num > 100) return "warning";
+    if (type === "oxygen_level") {
+      if (num < 90) return "critical";
+      if (num < 95) return "warning";
+      return "normal";
+    }
+
     return "normal";
-  }
+  };
 
-  if (type === "oxygen_level") {
-    if (num < 90) return "critical";
-    if (num < 95) return "warning";
-    return "normal";
-  }
+  const formatLastReading = (timestamp) => {
+    if (!timestamp) return "No data";
 
-  return "normal";
-};
+    const date = new Date(timestamp);
+    const now = new Date();
+    const diffMs = now - date;
+    const diffMinutes = Math.floor(diffMs / (1000 * 60));
 
-
-const formatLastReading = (timestamp) => {
-  if (!timestamp) return "No data";
-
-  const date = new Date(timestamp);
-  const now = new Date();
-  const diffMs = now - date;
-  const diffMinutes = Math.floor(diffMs / (1000 * 60));
-
-  if (diffMinutes < 1) return "Just now";
-  if (diffMinutes < 60) return `${diffMinutes}m ago`;
-  if (diffMinutes < 1440) return `${Math.floor(diffMinutes / 60)}h ago`;
-  if (diffMinutes < 2880) return "Yesterday";
-  return date.toLocaleDateString();
-};
-
+    if (diffMinutes < 1) return "Just now";
+    if (diffMinutes < 60) return `${diffMinutes}m ago`;
+    if (diffMinutes < 1440) return `${Math.floor(diffMinutes / 60)}h ago`;
+    if (diffMinutes < 2880) return "Yesterday";
+    return date.toLocaleDateString();
+  };
 
   if (loading) {
     return (
@@ -412,18 +411,16 @@ const formatLastReading = (timestamp) => {
             onClick={(e) => e.stopPropagation()}
           >
             {/* Header */}
-            <div className="modal-header flex justify-between items-center border-b pb-3">
-              <div className="flex items-center gap-2">
-                <span className="material-symbols-rounded text-red-500 text-2xl">
+            <div className="modal-header">
+              <div className="modal-title">
+                <span className="material-symbols-rounded danger-icon">
                   warning
                 </span>
-                <h3 className="text-lg font-semibold text-gray-800">
-                  Confirm Deletion
-                </h3>
+                <h3>Confirm Deletion</h3>
               </div>
               <button
                 onClick={() => setDeleteConfirm(null)}
-                className="modal-close text-gray-500 hover:text-gray-800"
+                className="modal-close"
                 type="button"
               >
                 <span className="material-symbols-rounded">close</span>
@@ -431,17 +428,15 @@ const formatLastReading = (timestamp) => {
             </div>
 
             {/* Body */}
-            <div className="modal-body mt-4 space-y-4">
-              <p className="text-gray-700">
+            <div className="modal-body">
+              <p className="delete-message">
                 Are you sure you want to delete patient{" "}
                 <strong>{deleteConfirm.name}</strong> (ID:{" "}
                 {deleteConfirm.patient_id})?
               </p>
 
-              <div className="flex items-start gap-2 p-3 bg-yellow-50 border border-yellow-200 rounded-lg text-sm text-yellow-800">
-                <span className="material-symbols-rounded text-yellow-600">
-                  info
-                </span>
+              <div className="delete-warning">
+                <span className="material-symbols-rounded">info</span>
                 <span>
                   This will permanently delete all associated telemetry data and
                   alerts. <br />
@@ -451,17 +446,17 @@ const formatLastReading = (timestamp) => {
             </div>
 
             {/* Footer */}
-            <div className="modal-footer mt-6 flex justify-end gap-3">
+            <div className="modal-footer">
               <button
                 onClick={() => setDeleteConfirm(null)}
-                className="px-4 py-2 rounded-lg border border-gray-300 bg-white hover:bg-gray-100 text-gray-700"
+                className="btn btn--secondary"
                 type="button"
               >
                 Cancel
               </button>
               <button
-                onClick={confirmDelete}
-                className="px-4 py-2 rounded-lg bg-red-600 hover:bg-red-700 text-white flex items-center gap-2"
+                onClick={() => handleDeletePatient(patients)}
+                className="btn btn--danger"
                 type="button"
               >
                 <span className="material-symbols-rounded">delete_forever</span>
