@@ -28,19 +28,24 @@ const PatientsView = ({ patients }) => {
   };
 
   const handleDeletePatient = (patient) => {
+    console.log("Setting delete confirm for patient:", patient); // Debug log
     setDeleteConfirm(patient);
   };
 
-  const confirmDelete = async () => {
-    try {
-      await deletePatient(deleteConfirm.patient_id);
-      setDeleteConfirm(null);
-      refreshData();
-    } catch (error) {
-      console.error("Delete error:", error);
-      alert(`Error deleting patient: ${error.message}`);
-    }
-  };
+const confirmDelete = async () => {
+  if (!deleteConfirm) return;
+
+  try {
+    await deletePatient(deleteConfirm.patient_id);
+    setDeleteConfirm(null);
+    refreshData();
+  } catch (error) {
+    console.error("Delete error:", error);
+    alert(`Error deleting patient: ${error.message}`);
+    // keep modal open
+  }
+};
+
 
   const handleSavePatient = async (patientData) => {
     try {
@@ -72,67 +77,67 @@ const PatientsView = ({ patients }) => {
   };
 
   // Filter and sort patients
-  const filteredAndSortedPatients =
-    patients
-      ?.filter((patient) => {
-        const matchesSearch =
-          patient.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-          patient.patient_id.toLowerCase().includes(searchTerm.toLowerCase()) ||
-          patient.medical_conditions
-            ?.toLowerCase()
-            .includes(searchTerm.toLowerCase());
-        const matchesStatus =
-          statusFilter === "all" ||
-          patient.connection_status.toLowerCase() ===
-            statusFilter.toLowerCase();
-        return matchesSearch && matchesStatus;
-      })
-      ?.sort((a, b) => {
-        let aValue = a[sortField];
-        let bValue = b[sortField];
+  const filteredAndSortedPatients = patients
+    ?.filter((patient) => {
+      const matchesSearch =
+        patient.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        patient.patient_id.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        patient.medical_conditions
+          ?.toLowerCase()
+          .includes(searchTerm.toLowerCase());
+      const matchesStatus =
+        statusFilter === "all" ||
+        patient.connection_status.toLowerCase() === statusFilter.toLowerCase();
+      return matchesSearch && matchesStatus;
+    })
+    ?.sort((a, b) => {
+      let aValue = a[sortField] ?? "";
+      let bValue = b[sortField] ?? "";
 
-        if (typeof aValue === "string") {
-          aValue = aValue.toLowerCase();
-          bValue = bValue.toLowerCase();
-        }
+      if (typeof aValue === "string") aValue = aValue.toLowerCase();
+      if (typeof bValue === "string") bValue = bValue.toLowerCase();
 
-        if (sortDirection === "asc") {
-          return aValue > bValue ? 1 : -1;
-        } else {
-          return aValue < bValue ? 1 : -1;
-        }
-      }) || [];
+      if (aValue < bValue) return sortDirection === "asc" ? -1 : 1;
+      if (aValue > bValue) return sortDirection === "asc" ? 1 : -1;
+      return 0;
+    });
 
-  const getVitalStatus = (value, type) => {
-    if (!value) return "unknown";
 
-    if (type === "heart_rate") {
-      if (value < 50 || value > 120) return "critical";
-      if (value < 60 || value > 100) return "warning";
-      return "normal";
-    }
+const getVitalStatus = (value, type) => {
+  const num = Number(value);
+  if (isNaN(num)) return "unknown";
 
-    if (type === "oxygen_level") {
-      if (value < 90) return "critical";
-      if (value < 95) return "warning";
-      return "normal";
-    }
-
+  if (type === "heart_rate") {
+    if (num < 50 || num > 120) return "critical";
+    if (num < 60 || num > 100) return "warning";
     return "normal";
-  };
+  }
 
-  const formatLastReading = (timestamp) => {
-    if (!timestamp) return "No data";
+  if (type === "oxygen_level") {
+    if (num < 90) return "critical";
+    if (num < 95) return "warning";
+    return "normal";
+  }
 
-    const date = new Date(timestamp);
-    const now = new Date();
-    const diffHours = Math.floor((now - date) / (1000 * 60 * 60));
+  return "normal";
+};
 
-    if (diffHours < 1) return "Just now";
-    if (diffHours < 24) return `${diffHours}h ago`;
-    if (diffHours < 48) return "Yesterday";
-    return date.toLocaleDateString();
-  };
+
+const formatLastReading = (timestamp) => {
+  if (!timestamp) return "No data";
+
+  const date = new Date(timestamp);
+  const now = new Date();
+  const diffMs = now - date;
+  const diffMinutes = Math.floor(diffMs / (1000 * 60));
+
+  if (diffMinutes < 1) return "Just now";
+  if (diffMinutes < 60) return `${diffMinutes}m ago`;
+  if (diffMinutes < 1440) return `${Math.floor(diffMinutes / 60)}h ago`;
+  if (diffMinutes < 2880) return "Yesterday";
+  return date.toLocaleDateString();
+};
+
 
   if (loading) {
     return (
@@ -401,43 +406,64 @@ const PatientsView = ({ patients }) => {
 
       {/* Delete Confirmation Modal */}
       {deleteConfirm && (
-        <div className="modal-overlay">
-          <div className="modal delete-modal">
-            <div className="modal-header">
-              <div className="modal-title">
-                <span className="material-symbols-rounded danger-icon">
+        <div className="modal-overlay" onClick={() => setDeleteConfirm(null)}>
+          <div
+            className="modal delete-modal"
+            onClick={(e) => e.stopPropagation()}
+          >
+            {/* Header */}
+            <div className="modal-header flex justify-between items-center border-b pb-3">
+              <div className="flex items-center gap-2">
+                <span className="material-symbols-rounded text-red-500 text-2xl">
                   warning
                 </span>
-                <h3>Confirm Deletion</h3>
+                <h3 className="text-lg font-semibold text-gray-800">
+                  Confirm Deletion
+                </h3>
               </div>
               <button
                 onClick={() => setDeleteConfirm(null)}
-                className="modal-close"
+                className="modal-close text-gray-500 hover:text-gray-800"
+                type="button"
               >
                 <span className="material-symbols-rounded">close</span>
               </button>
             </div>
-            <div className="modal-body">
-              <p className="delete-message">
+
+            {/* Body */}
+            <div className="modal-body mt-4 space-y-4">
+              <p className="text-gray-700">
                 Are you sure you want to delete patient{" "}
-                <strong>{deleteConfirm.name}</strong>?
+                <strong>{deleteConfirm.name}</strong> (ID:{" "}
+                {deleteConfirm.patient_id})?
               </p>
-              <div className="delete-warning">
-                <span className="material-symbols-rounded">info</span>
+
+              <div className="flex items-start gap-2 p-3 bg-yellow-50 border border-yellow-200 rounded-lg text-sm text-yellow-800">
+                <span className="material-symbols-rounded text-yellow-600">
+                  info
+                </span>
                 <span>
                   This will permanently delete all associated telemetry data and
-                  alerts.
+                  alerts. <br />
+                  <strong>This action cannot be undone.</strong>
                 </span>
               </div>
             </div>
-            <div className="modal-footer">
+
+            {/* Footer */}
+            <div className="modal-footer mt-6 flex justify-end gap-3">
               <button
                 onClick={() => setDeleteConfirm(null)}
-                className="btn btn--secondary"
+                className="px-4 py-2 rounded-lg border border-gray-300 bg-white hover:bg-gray-100 text-gray-700"
+                type="button"
               >
                 Cancel
               </button>
-              <button onClick={confirmDelete} className="btn btn--danger">
+              <button
+                onClick={confirmDelete}
+                className="px-4 py-2 rounded-lg bg-red-600 hover:bg-red-700 text-white flex items-center gap-2"
+                type="button"
+              >
                 <span className="material-symbols-rounded">delete_forever</span>
                 Delete Patient
               </button>
